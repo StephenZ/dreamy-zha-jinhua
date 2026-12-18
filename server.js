@@ -19,7 +19,7 @@ function makeCode() {
   return code;
 }
 function publicRoom(room) {
-  return { code: room.code, players: room.players.map(p => ({ name: p.name, score: p.score, ready: true })), currentTurn: room.currentTurn, lastRoll: room.lastRoll, status: room.players.length === 2 ? "playing" : "waiting" };
+  return { code: room.code, players: room.players.map(p => ({ id: p.id, name: p.name, score: p.score, ready: true })), currentTurn: room.currentTurn, lastRoll: room.lastRoll, status: room.players.length === 2 ? "playing" : "waiting" };
 }
 function emitRoom(room) { io.to(room.code).emit("room:update", publicRoom(room)); }
 function leaveRoom(socket) {
