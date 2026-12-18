@@ -1,18 +1,98 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17152e"><title>双人摇骰子对战</title>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111827">
+<title>梦幻炸金花</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;background:radial-gradient(circle at top,#393064,#17152e 65%);color:#fff;display:flex;justify-content:center;padding:24px 14px}.wrap{width:min(680px,100%)}h1{text-align:center;font-size:clamp(28px,6vw,42px);margin:12px 0 6px}.sub{text-align:center;color:#c9c2e8;margin:0 0 24px}.panel{background:#ffffff12;border:1px solid #ffffff24;border-radius:20px;padding:20px;margin:14px 0;backdrop-filter:blur(8px)}.row{display:flex;gap:10px;flex-wrap:wrap}input,button{font:inherit;border-radius:12px;padding:13px 14px;border:0}input{min-width:0;flex:1;background:#fff;color:#222}button{background:#ffcb62;color:#302044;font-weight:750;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#ded7ff}.hidden{display:none!important}.roomline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.code{font-size:30px;font-weight:800;letter-spacing:5px;color:#ffda85}.players{display:grid;grid-template-columns:1fr 1fr;gap:12px}.player{background:#ffffff12;border-radius:16px;padding:16px;text-align:center}.player.active{outline:2px solid #ffcf69}.score{font-size:34px;font-weight:800}.dice{font-size:76px;text-align:center;line-height:1.25;margin:12px}.hint{text-align:center;color:#d5cfee;min-height:26px}.qr{width:180px;height:180px;background:white;padding:8px;border-radius:12px;display:block;margin:12px auto}.small{font-size:13px;color:#c9c2e8;text-align:center}.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-</style></head><body><main class="wrap"><h1>🎲 双人摇骰子对战</h1><p class="sub">两部手机 · 实时同步 · 房间号 / 扫码加入</p>
-<section class="panel" id="entry"><label>你的昵称</label><div class="row" style="margin:8px 0 18px"><input id="name" maxlength="16" placeholder="输入昵称" value="玩家"></div><div class="row"><button id="create">创建游戏房间</button></div><div style="height:1px;background:#ffffff24;margin:18px 0"></div><label>加入好友的房间</label><div class="row" style="margin-top:8px"><input id="roomCode" inputmode="numeric" maxlength="6" placeholder="输入6位房间号"><button class="secondary" id="join">加入房间</button></div><p class="small">房主创建房间后，把二维码发给好友，或分享6位房间号。</p></section>
-<section class="panel hidden" id="lobby"><div class="roomline"><div><div class="small" style="text-align:left">当前房间号</div><div class="code" id="codeText">------</div></div><button class="secondary" id="copy">复制房间链接</button></div><div id="qrWrap" class="hidden"><img id="qr" class="qr" alt="扫码加入房间"><p class="small">好友用手机相机扫码即可进入本房间</p></div><div class="players" id="players" style="margin-top:16px"></div><div class="dice" id="dice">🎲</div><p class="hint" id="hint">等待好友加入……</p><div class="actions"><button id="roll" disabled>掷骰子</button><button class="secondary" id="reset">重新开始</button><button class="secondary" id="exit">退出房间</button></div></section>
-</main><script src="/socket.io/socket.io.js"></script><script>
-const socket=io();let roomCode=null,joinUrl=location.href;const $=id=>document.getElementById(id);
-function showRoom(){ $('entry').classList.add('hidden');$('lobby').classList.remove('hidden'); }
-function enter(code,qr){roomCode=code;$('codeText').textContent=code;showRoom();if(qr){$('qr').src=qr;$('qrWrap').classList.remove('hidden')}const url=new URL(location.href);url.searchParams.set('room',code);joinUrl=url.toString();history.replaceState({},'',url);}
-function render(r){$('players').innerHTML='';r.players.forEach((p,i)=>{const el=document.createElement('div');el.className='player'+(r.players.length===2&&i===r.currentTurn?' active':'');el.innerHTML='<div></div><div class="score"></div><div class="small"></div>';el.children[0].textContent=p.name;el.children[1].textContent=p.score;el.children[2].textContent=r.players.length===2&&i===r.currentTurn?'当前回合':'等待中';$('players').appendChild(el)});while($('players').children.length<2){const el=document.createElement('div');el.className='player';el.innerHTML='<div>等待玩家加入</div><div class="score">—</div>'; $('players').appendChild(el)}$('roll').disabled=r.players.length!==2||!r.players.some((p,i)=>p.id===socket.id&&i===r.currentTurn);$('hint').textContent=r.players.length<2?'等待好友加入……':(r.players[r.currentTurn].name+' 的回合');if(r.lastRoll){$('dice').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][r.lastRoll.value-1];$('hint').textContent=r.lastRoll.player+' 掷出了 '+r.lastRoll.value+' 点！ '+$('hint').textContent}else $('dice').textContent='🎲';}
-let myName='玩家';$('create').onclick=()=>{myName=$('name').value.trim()||'玩家1';socket.emit('room:create',{name:myName},r=>{if(r.ok)enter(r.code,r.qr);else alert('创建失败')})};
-function join(code){myName=$('name').value.trim()||'玩家';socket.emit('room:join',{code,name:myName},r=>{if(!r.ok)return alert(r.error);enter(r.code);$('qrWrap').classList.add('hidden')})}
-$('join').onclick=()=>join($('roomCode').value);$('roll').onclick=()=>socket.emit('game:roll',r=>{if(!r.ok)alert(r.error)});$('reset').onclick=()=>socket.emit('game:reset');$('exit').onclick=()=>{location.href=location.pathname};$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(joinUrl);$('copy').textContent='已复制！'}catch{prompt('复制房间链接',joinUrl)}};
-socket.on('room:update',r=>{if(roomCode===r.code)render(r)});
-const q=new URLSearchParams(location.search).get('room');if(q){$('roomCode').value=q;setTimeout(()=>join(q),250)}
+:root{--bg:#101525;--panel:#1a2438;--gold:#f5c86b;--muted:#aab5c8;--line:#344158;--green:#8ce0b0;--red:#ff9b9b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#293653 0,#101525 58%);color:#f7f3e8;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:18px 12px 40px}
+main{max-width:760px;margin:auto}header{text-align:center;padding:12px 0 18px}h1{font-size:clamp(30px,7vw,44px);letter-spacing:2px;margin:4px 0;color:var(--gold);text-shadow:0 3px 18px #d69c3d44}.sub{color:var(--muted);font-size:13px;margin:0}
+.panel{background:linear-gradient(145deg,#202c43ee,#151e30ee);border:1px solid #ffffff18;border-radius:20px;padding:17px;margin:13px 0;box-shadow:0 14px 40px #0003}.hidden{display:none!important}.field{display:flex;gap:9px;flex-wrap:wrap;margin:9px 0 14px}input{flex:1;min-width:0;background:#0d1525;border:1px solid var(--line);border-radius:12px;padding:13px;color:white;font:inherit}button{border:0;border-radius:12px;padding:12px 15px;background:var(--gold);color:#292238;font-weight:800;font:inherit;cursor:pointer}button.secondary{background:#34445f;color:#f7f3e8}button.ghost{background:transparent;border:1px solid var(--line);color:#f7f3e8}button:disabled{opacity:.4;cursor:not-allowed}.small{font-size:12px;color:var(--muted)}.room-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.room-code{font-size:31px;letter-spacing:6px;color:var(--gold);font-weight:900}.qr{width:190px;height:190px;background:#fff;padding:7px;border-radius:12px;display:block;margin:12px auto}.center{text-align:center}.section-title{font-size:17px;font-weight:800;color:var(--gold);margin:0 0 12px}.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.player{border:1px solid var(--line);background:#111b2c;border-radius:15px;padding:12px;min-width:0}.player.dealer{border-color:var(--gold);box-shadow:inset 0 0 0 1px #f5c86b33}.player.me{background:#26354b}.player-name{font-weight:800;overflow-wrap:anywhere}.tag{font-size:11px;color:var(--gold);margin-left:5px}.status{font-size:12px;color:var(--muted);margin-top:5px}.card{width:82px;height:116px;background:#fff;color:#172033;border-radius:11px;display:inline-flex;flex-direction:column;justify-content:space-between;padding:8px;font-weight:900;box-shadow:0 6px 18px #0005;border:1px solid #e4e7ed;text-align:left}.card.red{color:#c52c42}.card .rank{font-size:26px;line-height:1}.card .suit{font-size:25px}.card.back{background:repeating-linear-gradient(45deg,#273d67,#273d67 7px,#344f7e 7px,#344f7e 14px);border:4px solid #e8d8a8;color:#f5e6bc;align-items:center;justify-content:center;text-align:center}.cards{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.public-area{text-align:center;padding:12px 0}.my-area{text-align:center}.hand-info{color:var(--gold);font-weight:800;margin-top:9px}.buttons{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.buttons button{min-width:72px}.progress{display:flex;gap:7px;align-items:center}.dot{height:9px;flex:1;border-radius:20px;background:#3a465b}.dot.on{background:var(--green)}.result{border:1px solid #d7b45d66;background:#392f2344;border-radius:15px;padding:14px;margin-top:12px}.good{color:var(--green)}.bad{color:var(--red)}.notice{padding:12px;border-radius:12px;background:#0f1929;color:#dbe4f3;margin:10px 0;font-size:14px}.actions{display:flex;gap:8px;flex-wrap:wrap}.divider{height:1px;background:var(--line);margin:14px 0}
+@media(max-width:420px){body{padding:10px 9px 28px}.panel{padding:13px}.card{width:72px;height:103px}.players{gap:7px}.room-code{font-size:27px}}
+</style></head>
+<body><main>
+<header><h1>梦幻炸金花</h1><p class="sub">一张公牌 · 一张私牌 · 一张最优假想牌</p></header>
+<section class="panel" id="entry">
+  <div class="section-title">进入游戏</div>
+  <label class="small" for="name">玩家昵称</label>
+  <div class="field"><input id="name" maxlength="16" placeholder="输入你的昵称"></div>
+  <button id="create" style="width:100%">创建游戏房间</button>
+  <div class="divider"></div>
+  <label class="small" for="roomCode">输入六位房间号，或从邀请二维码打开</label>
+  <div class="field"><input id="roomCode" inputmode="numeric" maxlength="6" placeholder="六位房间号"><button class="secondary" id="join">加入房间</button></div>
+  <p class="small">支持 2–6 人。创建房间后可分享二维码或房间号。</p>
+</section>
+
+<section class="panel hidden" id="lobby">
+  <div class="room-head"><div><div class="small">房间号</div><div class="room-code" id="codeText">------</div></div><div class="actions"><button class="secondary" id="copyLink">复制邀请链接</button><button class="ghost" id="showQr">显示二维码</button></div></div>
+  <div id="qrWrap" class="hidden center"><img id="qr" class="qr" alt="梦幻炸金花房间二维码"><p class="small">让朋友扫码后输入昵称加入</p></div>
+  <div class="divider"></div>
+  <div class="section-title">玩家列表 <span class="small" id="playerCount"></span></div>
+  <div class="players" id="players"></div>
+  <div id="waitingControls" class="center" style="margin-top:15px"><p class="small">房主可以在至少两名玩家加入后开始游戏。</p><button id="start">开始游戏</button></div>
+</section>
+
+<section class="panel hidden" id="game">
+  <div class="room-head"><div><div class="small">当前庄家</div><div class="section-title" id="dealerName">—</div></div><div class="center"><div class="small">第 <b id="roundNo">1</b> 局</div><div class="small">庄家已赢 <b id="wins">0</b> 家</div></div></div>
+  <div class="progress" id="winProgress"></div>
+  <div class="public-area"><div class="small">所有玩家可见 · 公牌</div><div id="publicCard" class="cards" style="margin-top:9px"></div></div>
+  <div class="divider"></div>
+  <div class="section-title">玩家状态</div><div class="players" id="gamePlayers"></div>
+  <div class="divider"></div>
+  <div class="my-area"><div class="section-title">我的私牌与假想牌</div><div class="cards" id="myCards"></div><div class="hand-info" id="myHandInfo">你的牌只有你自己能看到</div><button class="ghost" id="refreshPrivate" style="margin-top:8px">重新查看我的牌</button></div>
+  <div class="divider"></div>
+  <div id="declarationArea" class="center hidden"><div class="section-title">庄家依次询问：你申报多少杯？</div><p class="small" id="declarePrompt"></p><div class="buttons"><button data-cups="0.5">半杯</button><button data-cups="1">一杯</button><button data-cups="1.5">一杯半</button><button data-cups="2">两杯</button></div></div>
+  <div id="openingArea" class="hidden"><div class="section-title center">庄家选择开牌对象</div><p class="small center">点击一名尚未开牌的玩家进行比较。</p><div class="buttons" id="openTargets"></div></div>
+  <div id="lastResult" class="result hidden"></div>
+  <div id="roundEnd" class="notice hidden"></div>
+  <div id="nextArea" class="center hidden"><button id="nextRound">开始下一局</button></div>
+  <div class="notice" id="message">等待游戏开始</div>
+  <div class="actions"><button class="ghost" id="copyGameLink">复制邀请链接</button><button class="ghost" id="leave">退出房间</button></div>
+</section>
+<p class="small center">娱乐记录仅作游戏计分；可用无酒精饮料替代，也可以不饮酒。请勿强迫任何人饮酒。</p>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io();const $=id=>document.getElementById(id);let room=null,meId=null,meToken=null,joinUrl=location.href,ownHand=null,qrData=null;
+const savedKey="dreamyZhaJinhuaSession";const saved=(()=>{try{return JSON.parse(localStorage.getItem(savedKey)||"null")}catch{return null}})();
+function call(event,data){return new Promise(resolve=>socket.emit(event,data||{},resolve))}
+function saveSession(){if(room&&meId&&meToken)localStorage.setItem(savedKey,JSON.stringify({code:room.code,playerId:meId,token:meToken}))}
+function show(id){$(id).classList.remove("hidden")}function hide(id){$(id).classList.add("hidden")}
+function setRoom(code){joinUrl=new URL(location.href);joinUrl.searchParams.set("room",code);joinUrl=joinUrl.toString();history.replaceState({}, "", joinUrl);$("codeText").textContent=code;hide("entry");show("lobby")}
+function cardNode(card,back=false){const el=document.createElement("div");el.className="card"+(back?" back":(card.suit==="♥"||card.suit==="♦"?" red":""));if(back){el.textContent="梦幻";return el}const rank=card.rank===14?"A":card.rank===13?"K":card.rank===12?"Q":card.rank===11?"J":card.rank;el.innerHTML='<span class="rank"></span><span class="suit"></span>';el.children[0].textContent=rank;el.children[1].textContent=card.suit;return el}
+function renderHand(container,hand){container.innerHTML="";if(!hand)return;hand.cards.forEach(c=>container.appendChild(cardNode(c)))}
+function render(){
+ if(!room)return;
+ $("playerCount").textContent="("+room.players.length+"/6)";
+ $("players").innerHTML="";room.players.forEach(p=>{const el=document.createElement("div");el.className="player"+(p.id===room.dealerId?" dealer":"")+(p.id===meId?" me":"");const n=document.createElement("div");n.className="player-name";n.textContent=p.name+(p.id===meId?"（我）":"")+(p.id===room.dealerId?" ♛ 庄家":"");const s=document.createElement("div");s.className="status";s.textContent=(p.connected?"在线":"断线")+(p.declaredCups!==null?" · 已申报 "+p.declaredCups+" 杯":" · 未申报")+(p.opened?" · 已开牌":"");el.append(n,s);$("players").appendChild(el)});
+ const inGame=room.phase!=="waiting";if(inGame){hide("lobby");show("game")}else{show("lobby");hide("game")}
+ if(!inGame)return;
+ $("dealerName").textContent=room.dealerName;$("roundNo").textContent=room.round;$("wins").textContent=room.dealerWins;
+ $("winProgress").innerHTML="";for(let i=0;i<4;i++){const d=document.createElement("div");d.className="dot"+(i<room.dealerWins?" on":"");$("winProgress").appendChild(d)}
+ $("publicCard").innerHTML="";if(room.publicCard)$("publicCard").appendChild(cardNode(room.publicCard));
+ $("gamePlayers").innerHTML="";room.players.forEach(p=>{const el=document.createElement("div");el.className="player"+(p.id===room.dealerId?" dealer":"")+(p.id===meId?" me":"");const name=document.createElement("div");name.className="player-name";name.textContent=p.name+(p.id===room.dealerId?" · 庄家":"");const back=document.createElement("div");back.style.marginTop="9px";back.appendChild(p.opened&&room.lastResult?cardNode(p.id===room.lastResult.targetId?room.lastResult.targetHand.privateCard:({})):cardNode(null,true));if(p.opened)back.textContent="已公开";const status=document.createElement("div");status.className="status";status.textContent=p.declaredCups!==null?"申报 "+p.declaredCups+" 杯":(p.connected?"在线":"断线");el.append(name,status);$("gamePlayers").appendChild(el)});
+ if(ownHand){renderHand($("myCards"),ownHand);$("myHandInfo").textContent=ownHand.type+" · 假想牌 "+ownHand.phantom.suit+(ownHand.phantom.rank===14?"A":ownHand.phantom.rank===13?"K":ownHand.phantom.rank===12?"Q":ownHand.phantom.rank===11?"J":ownHand.phantom.rank)}else{$("myCards").innerHTML="";$("myCards").appendChild(cardNode(null,true));$("myHandInfo").textContent="私牌仅发送给你本人"}
+ const me=room.players.find(p=>p.id===meId);const dealer=meId===room.dealerId;
+ hide("declarationArea");hide("openingArea");hide("nextArea");hide("roundEnd");
+ if(room.phase==="declaring"){show("declarationArea");const current=room.players.filter(p=>p.id!==room.dealerId)[room.declareIndex];$("declarePrompt").textContent=current?(current.id===meId?"轮到你申报杯数。":"等待 "+current.name+" 申报杯数。"):"";$("declarationArea").querySelectorAll("button").forEach(b=>b.disabled=!current||current.id!==meId)}
+ if(room.phase==="opening"&&dealer){show("openingArea");$("openTargets").innerHTML="";room.players.filter(p=>p.id!==room.dealerId&&!room.opened.includes(p.id)).forEach(p=>{const b=document.createElement("button");b.textContent="开 "+p.name;b.onclick=async()=>{b.disabled=true;const r=await call("game:open",{targetId:p.id});if(!r.ok)alert(r.error)};$("openTargets").appendChild(b)})}
+ if(room.lastResult){show("lastResult");const r=room.lastResult;$("lastResult").innerHTML="";const title=document.createElement("div");title.className=r.dealerWon?"good":"bad";title.style.fontWeight="900";title.textContent=r.tie?"完全平局，庄家获胜":(r.dealerWon?"庄家赢下 "+r.targetName:"庄家输给 "+r.targetName);const detail=document.createElement("p");detail.textContent=r.dealerName+"："+r.dealerHand.type+"；"+r.targetName+"："+r.targetHand.type+"。";const settle=document.createElement("p");settle.className="small";settle.textContent="娱乐杯数记录："+r.settlement+"（"+r.cups+" 杯）";$("lastResult").append(title,detail,settle)}
+ if(room.phase==="round-complete"){show("roundEnd");$("roundEnd").textContent=room.message;show("nextArea");$("nextRound").disabled=meId!==room.hostId; if(!room.passPossible&&room.outcome!=="passed")$("roundEnd").textContent+=" 当前人数不足5人，按“赢四家”规则无法过庄。"}
+ $("message").textContent=room.message||"";
+}
+async function enterResult(r){if(!r.ok){alert(r.error||"操作失败");return}room={code:r.code,phase:"waiting",players:[],hostId:null};meId=r.playerId;meToken=r.token;saveSession();setRoom(r.code);if(r.qr){qrData=r.qr;$("qr").src=r.qr;show("qrWrap")}socket.emit("game:private");}
+$("create").onclick=async()=>{const r=await call("room:create",{name:$("name").value.trim()||"玩家1"});await enterResult(r)};
+async function join(code){const r=await call("room:join",{code,name:$("name").value.trim()||"玩家"});await enterResult(r)}
+$("join").onclick=()=>join($("roomCode").value.trim());
+$("start").onclick=async()=>{const r=await call("game:start");if(!r.ok)alert(r.error)};
+$("refreshPrivate").onclick=()=>socket.emit("game:private",{},r=>{if(!r.ok)alert(r.error)});
+$("declarationArea").querySelectorAll("button").forEach(b=>b.onclick=async()=>{const r=await call("game:declare",{cups:Number(b.dataset.cups)});if(!r.ok)alert(r.error)});
+$("nextRound").onclick=async()=>{const r=await call("game:next-round");if(!r.ok)alert(r.error)};
+$("showQr").onclick=()=>{if(qrData){$("qr").src=qrData;show("qrWrap")}else alert("只有创建房间的房主可显示二维码。")};
+async function copyLink(){try{await navigator.clipboard.writeText(joinUrl);alert("邀请链接已复制")}catch{prompt("复制邀请链接",joinUrl)}}$("copyLink").onclick=copyLink;$("copyGameLink").onclick=copyLink;
+$("leave").onclick=()=>{localStorage.removeItem(savedKey);location.href=location.pathname};
+socket.on("room:update",r=>{room=r;saveSession();if(!$("lobby").classList.contains("hidden")||!$("game").classList.contains("hidden")){}render()});
+socket.on("game:private",h=>{ownHand=h;render()});
+socket.on("connect",async()=>{if(saved&&saved.code&&saved.playerId&&saved.token){const r=await call("room:rejoin",{code:saved.code,playerId:saved.playerId,token:saved.token});if(r.ok){meId=saved.playerId;meToken=saved.token;setRoom(r.code)}else{localStorage.removeItem(savedKey)}}});
+const queryRoom=new URLSearchParams(location.search).get("room");if(queryRoom){$("roomCode").value=queryRoom;$("name").value=localStorage.getItem("dreamyPlayerName")||""}
+$("name").addEventListener("change",()=>localStorage.setItem("dreamyPlayerName",$("name").value));
 </script></body></html>
