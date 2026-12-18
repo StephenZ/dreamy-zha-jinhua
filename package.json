@@ -1,8 +1,8 @@
 {
   "name": "dreamy-zha-jinhua",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "双人实时摇骰子游戏，支持房间号和扫码加入",
+  "description": "梦幻炸金花多人联网游戏：公牌、私牌、假想牌、庄家开牌与过庄",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
