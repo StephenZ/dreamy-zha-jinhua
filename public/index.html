@@ -59,7 +59,7 @@ function saveSession(){if(room&&meId&&meToken)localStorage.setItem(savedKey,JSON
 function show(id){$(id).classList.remove("hidden")}function hide(id){$(id).classList.add("hidden")}
 function setRoom(code){joinUrl=new URL(location.href);joinUrl.searchParams.set("room",code);joinUrl=joinUrl.toString();history.replaceState({}, "", joinUrl);$("codeText").textContent=code;hide("entry");show("lobby")}
 function cardNode(card,back=false){const el=document.createElement("div");el.className="card"+(back?" back":(card.suit==="♥"||card.suit==="♦"?" red":""));if(back){el.textContent="梦幻";return el}const rank=card.rank===14?"A":card.rank===13?"K":card.rank===12?"Q":card.rank===11?"J":card.rank;el.innerHTML='<span class="rank"></span><span class="suit"></span>';el.children[0].textContent=rank;el.children[1].textContent=card.suit;return el}
-function renderHand(container,hand){container.innerHTML="";if(!hand)return;hand.cards.forEach(c=>container.appendChild(cardNode(c)))}
+function renderHand(container,hand){container.innerHTML="";if(!hand)return;const items=[["私牌",hand.privateCard],["假想牌",hand.phantom]];items.forEach(([label,c])=>{const wrap=document.createElement("div");wrap.className="center";const tag=document.createElement("div");tag.className="small";tag.style.marginBottom="5px";tag.textContent=label;wrap.append(tag,cardNode(c));container.appendChild(wrap)})}
 function render(){
  if(!room)return;
  $("playerCount").textContent="("+room.players.length+"/6)";
@@ -84,7 +84,7 @@ $("create").onclick=async()=>{const r=await call("room:create",{name:$("name").v
 async function join(code){const r=await call("room:join",{code,name:$("name").value.trim()||"玩家"});await enterResult(r)}
 $("join").onclick=()=>join($("roomCode").value.trim());
 $("start").onclick=async()=>{const r=await call("game:start");if(!r.ok)alert(r.error)};
-$("refreshPrivate").onclick=()=>socket.emit("game:private",{},r=>{if(!r.ok)alert(r.error)});
+$("refreshPrivate").onclick=()=>socket.emit("game:private",r=>{if(r&&!r.ok)alert(r.error)});
 $("declarationArea").querySelectorAll("button").forEach(b=>b.onclick=async()=>{const r=await call("game:declare",{cups:Number(b.dataset.cups)});if(!r.ok)alert(r.error)});
 $("nextRound").onclick=async()=>{const r=await call("game:next-round");if(!r.ok)alert(r.error)};
 $("showQr").onclick=()=>{if(qrData){$("qr").src=qrData;show("qrWrap")}else alert("只有创建房间的房主可显示二维码。")};
